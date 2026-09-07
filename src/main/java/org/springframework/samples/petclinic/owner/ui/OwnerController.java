@@ -153,9 +153,19 @@ class OwnerController {
 			redirectAttributes.addFlashAttribute("error", "Owner ID mismatch. Please try again.");
 			return "redirect:/owners/{ownerId}/edit";
 		}
-
 		owner.setId(ownerId);
-		this.owners.save(owner);
+		Owner existingOwner = this.owners.findById(ownerId).orElseThrow();
+
+		existingOwner.setFirstName(owner.getFirstName());
+		existingOwner.setLastName(owner.getLastName());
+		existingOwner.setAddress(owner.getAddress());
+		existingOwner.setCity(owner.getCity());
+		existingOwner.setTelephone(owner.getTelephone());
+
+		this.owners.save(existingOwner);
+
+		// owner.setId(ownerId);
+		// this.owners.save(owner);
 		redirectAttributes.addFlashAttribute("message", "Owner Values Updated");
 		return "redirect:/owners/{ownerId}";
 	}
