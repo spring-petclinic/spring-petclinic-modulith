@@ -5,4 +5,4 @@
 /gradlew        text eol=lf
 *.bat           text eol=crlf
 
-*.css linguist-generated=true
+src/main/resources/static/resources/css/petclinic.css linguist-generated=true

@@ -41,10 +41,15 @@ class ValidatorTests {
 		return localValidatorFactoryBean;
 	}
 
+	private <T> ConstraintViolation<T> getOnlyViolation(Set<ConstraintViolation<T>> violations) {
+		assertThat(violations).hasSize(1);
+		return violations.iterator().next();
+	}
+
 	@Test
 	void shouldNotValidateWhenFirstNameEmpty() {
-
 		LocaleContextHolder.setLocale(Locale.ENGLISH);
+
 		Owner owner = new Owner();
 		owner.setFirstName("");
 		owner.setLastName("smith");
@@ -55,9 +60,27 @@ class ValidatorTests {
 		Validator validator = createValidator();
 		Set<ConstraintViolation<Owner>> constraintViolations = validator.validate(owner);
 
-		assertThat(constraintViolations).hasSize(1);
-		ConstraintViolation<Owner> violation = constraintViolations.iterator().next();
+		ConstraintViolation<Owner> violation = getOnlyViolation(constraintViolations);
 		assertThat(violation.getPropertyPath()).hasToString("firstName");
+		assertThat(violation.getMessage()).isEqualTo("must not be blank");
+	}
+
+	@Test
+	void shouldNotValidateWhenLastNameEmpty() {
+		LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+		Owner owner = new Owner();
+		owner.setFirstName("George");
+		owner.setLastName("");
+		owner.setAddress("123 Main St");
+		owner.setCity("Springfield");
+		owner.setTelephone("1234567890");
+
+		Validator validator = createValidator();
+		Set<ConstraintViolation<Owner>> constraintViolations = validator.validate(owner);
+
+		ConstraintViolation<Owner> violation = getOnlyViolation(constraintViolations);
+		assertThat(violation.getPropertyPath()).hasToString("lastName");
 		assertThat(violation.getMessage()).isEqualTo("must not be blank");
 	}
 

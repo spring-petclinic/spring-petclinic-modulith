@@ -23,7 +23,7 @@ public class VetRuntimeHints implements RuntimeHintsRegistrar {
 
 	@Override
 	public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
-		hints.serialization().registerType(Vet.class);
+		hints.reflection().registerType(Vet.class, typeHint -> typeHint.withJavaSerialization(true));
 	}
 
 }

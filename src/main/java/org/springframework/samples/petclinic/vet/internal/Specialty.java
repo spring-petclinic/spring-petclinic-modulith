@@ -65,7 +65,7 @@ public class Specialty implements Serializable {
 	@Override
 	public String toString() {
 		String name = this.getName();
-		return (name != null) ? name : "<null>";
+		return name != null ? name : "<null>";
 	}
 
 }

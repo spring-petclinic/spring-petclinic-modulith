@@ -21,15 +21,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringApplication;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
 import org.springframework.samples.petclinic.vet.internal.VetRepository;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "logging.level.sql=DEBUG")
 public class PetClinicIntegrationTests {
@@ -40,27 +38,46 @@ public class PetClinicIntegrationTests {
 	@Autowired
 	private VetRepository vets;
 
-	@Autowired
-	private RestTemplateBuilder builder;
-
 	@Test
-	void testFindAll() {
+	void findAll() {
 		vets.findAll();
 		vets.findAll(); // served from cache
 	}
 
 	@Test
-	void testOwnerDetails() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
-		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners/1").build(), String.class);
+	void ownerDetails() {
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		ResponseEntity<String> result = restClient.get().uri("/owners/1").retrieve().toEntity(String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
 	}
 
 	@Test
-	void testOwnerList() {
-		RestTemplate template = builder.rootUri("http://localhost:" + port).build();
-		ResponseEntity<String> result = template.exchange(RequestEntity.get("/owners?lastName=").build(), String.class);
+	void ownerList() {
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		ResponseEntity<String> result = restClient.get().uri("/owners?lastName=").retrieve().toEntity(String.class);
 		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+	}
+
+	@Test
+	void petFormLocalization() {
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		ResponseEntity<String> result = restClient.get()
+			.uri("/owners/1/pets/new?lang=es")
+			.retrieve()
+			.toEntity(String.class);
+		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(result.getBody()).contains("Nombre", "Fecha de nacimiento", "Tipo", "Agregar nueva mascota");
+	}
+
+	@Test
+	void visitFormLocalization() {
+		RestClient restClient = RestClient.builder().baseUrl("http://localhost:" + port).build();
+		ResponseEntity<String> result = restClient.get()
+			.uri("/owners/1/pets/1/visits/new?lang=es")
+			.retrieve()
+			.toEntity(String.class);
+		assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(result.getBody()).contains("Fecha", "Descripción");
 	}
 
 	public static void main(String[] args) {

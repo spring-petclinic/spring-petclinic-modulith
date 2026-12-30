@@ -1,11 +1,12 @@
 plugins {
   id 'java'
+  id 'jacoco'
   id 'checkstyle'
-  id 'org.springframework.boot' version '4.0.1'
+  id 'org.springframework.boot' version '4.2.0'
   id 'io.spring.dependency-management' version '1.1.7'
-  id 'org.graalvm.buildtools.native' version '0.11.3'
-  id 'org.cyclonedx.bom' version '3.0.2'
-  id 'io.spring.javaformat' version '0.0.47'
+  id 'org.graalvm.buildtools.native' version '1.1.20'
+  id 'org.cyclonedx.bom' version '3.6.1'
+  id 'io.spring.javaformat' version '0.0.48'
   id "io.spring.nohttp" version "0.0.11"
 }
 
@@ -24,12 +25,13 @@ repositories {
   mavenCentral()
 }
 
-ext.checkstyleVersion = "12.1.2"
-ext.springJavaformatCheckstyleVersion = "0.0.47"
-ext.webjarsLocatorLiteVersion = "1.1.2"
+// Checkstyle 13+ requires JDK 21; v12 is the newest release that supports Java 17.
+ext.checkstyleVersion = "12.3.1"
+ext.jacocoVersion = "0.8.16"
+ext.springJavaformatCheckstyleVersion = "0.0.48"
 ext.webjarsFontawesomeVersion = "4.7.0"
-ext.webjarsBootstrapVersion = "5.3.8"
-ext.springModulithVersion = "2.0.5"
+ext.webjarsBootstrapVersion = "5.3.9"
+ext.springModulithVersion = "2.2.0"
 
 dependencyManagement {
   imports {
@@ -43,14 +45,13 @@ dependencies {
   implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
   implementation 'org.springframework.boot:spring-boot-starter-webmvc'
   implementation 'org.springframework.boot:spring-boot-starter-validation'
-  implementation 'javax.cache:cache-api'
   implementation 'jakarta.xml.bind:jakarta.xml.bind-api'
   implementation 'org.springframework.modulith:spring-modulith-api'
   implementation 'org.springframework.modulith:spring-modulith-events-api'
   implementation 'org.springframework.modulith:spring-modulith-moments'
   implementation 'org.springframework.modulith:spring-modulith-starter-jdbc'
-  implementation 'org.springframework.boot:spring-boot-starter-actuator'
-  runtimeOnly "org.webjars:webjars-locator-lite:${webjarsLocatorLiteVersion}"
+  runtimeOnly 'org.springframework.boot:spring-boot-starter-actuator'
+  runtimeOnly 'org.webjars:webjars-locator-lite'
   runtimeOnly "org.webjars.npm:bootstrap:${webjarsBootstrapVersion}"
   runtimeOnly "org.webjars.npm:font-awesome:${webjarsFontawesomeVersion}"
   runtimeOnly 'com.github.ben-manes.caffeine:caffeine'
@@ -61,7 +62,6 @@ dependencies {
   runtimeOnly 'org.springframework.modulith:spring-modulith-runtime'
   developmentOnly 'org.springframework.boot:spring-boot-devtools'
   testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-  testImplementation 'org.springframework.boot:spring-boot-starter-restclient-test'
   testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
   testImplementation 'org.springframework.boot:spring-boot-testcontainers'
   testImplementation 'org.springframework.boot:spring-boot-docker-compose'
@@ -74,18 +74,56 @@ dependencies {
   checkstyle "com.puppycrawl.tools:checkstyle:${checkstyleVersion}"
 }
 
-tasks.named('test') {
-  useJUnitPlatform()
+jacoco {
+  toolVersion = jacocoVersion
 }
 
+tasks.named('test') {
+  useJUnitPlatform()
+  finalizedBy tasks.named('jacocoTestReport')
+}
+
+tasks.named('bootJar') {
+  // AOT processing is enabled by the native plugin, but ordinary container images
+  // should stay on the Java 17 JVM rather than triggering a Paketo native build.
+  manifest.attributes['Spring-Boot-Native-Processed'] = 'false'
+}
+
+tasks.named('bootBuildImage') {
+  environment['BP_SPRING_CLOUD_BINDINGS_DISABLED'] = 'true'
+}
+
+tasks.named("cyclonedxDirectBom").configure {
+  dependsOn("compileJava")
+  skipConfigs = [".*[Tt]est.*"]
+}
+
+def checkstyleConfigDir = new File(rootDir, 'src/checkstyle')
+def checkstyleConfigFile = new File(checkstyleConfigDir, 'nohttp-checkstyle.xml')
+
 checkstyle {
-  configDirectory = project.file('src/checkstyle')
-  configFile = file('src/checkstyle/nohttp-checkstyle.xml')
+  configDirectory = checkstyleConfigDir
+  configFile = checkstyleConfigFile
 }
 
 checkstyleNohttp {
-  configDirectory = project.file('src/checkstyle')
-  configFile = file('src/checkstyle/nohttp-checkstyle.xml')
+  configDirectory = checkstyleConfigDir
+  configFile = checkstyleConfigFile
+  setSource(fileTree(rootDir) {
+    exclude 'build/**'
+    exclude 'target/**'
+    exclude '.git/**'
+    exclude '.gradle/**'
+    exclude '.idea/**'
+    exclude '**/*.class'
+    exclude '**/*.hprof'
+    exclude '**/*.jar'
+    exclude '**/*.jpg'
+    exclude '**/*.jks'
+    exclude '**/spring.handlers'
+    exclude '**/spring.schemas'
+    exclude '**/spring.tooling'
+  })
 }
 
 tasks.named("formatMain").configure { dependsOn("checkstyleMain") }
