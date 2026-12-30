@@ -33,6 +33,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlElement;
 
 /**
@@ -51,11 +52,13 @@ public class Vet implements Serializable {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Integer id;
 
-	@Column
+	@Column(length = 30)
+	@Size(max = 30)
 	@NotBlank
 	private String firstName;
 
-	@Column
+	@Column(length = 30)
+	@Size(max = 30)
 	@NotBlank
 	private String lastName;
 

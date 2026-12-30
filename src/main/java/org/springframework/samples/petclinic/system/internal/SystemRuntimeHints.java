@@ -16,16 +16,34 @@
 
 package org.springframework.samples.petclinic.system.internal;
 
+import java.time.temporal.Temporal;
+import java.util.List;
+
+import org.springframework.aot.hint.ExecutableMode;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
+import org.springframework.aot.hint.TypeReference;
+import org.thymeleaf.expression.Numbers;
+import org.thymeleaf.expression.Strings;
+import org.thymeleaf.expression.Temporals;
 
 public class SystemRuntimeHints implements RuntimeHintsRegistrar {
 
 	@Override
 	public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
 		hints.resources().registerPattern("db/*"); // https://github.com/spring-projects/spring-boot/issues/32654
+		hints.resources().registerPattern("db/*/*"); // nested db/{h2,mysql,postgres}
 		hints.resources().registerPattern("messages/*");
 		hints.resources().registerPattern("mysql-default-conf");
+		hints.reflection()
+			.registerType(TypeReference.of(Temporals.class), typeHint -> typeHint.withMethod("format",
+					List.of(TypeReference.of(Temporal.class), TypeReference.of(String.class)), ExecutableMode.INVOKE));
+		hints.reflection()
+			.registerType(TypeReference.of(Strings.class), typeHint -> typeHint.withMethod("listJoin",
+					List.of(TypeReference.of(List.class), TypeReference.of(String.class)), ExecutableMode.INVOKE));
+		hints.reflection()
+			.registerType(TypeReference.of(Numbers.class), typeHint -> typeHint.withMethod("sequence",
+					List.of(TypeReference.of(Integer.class), TypeReference.of(Integer.class)), ExecutableMode.INVOKE));
 	}
 
 }

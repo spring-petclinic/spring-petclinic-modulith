@@ -23,7 +23,7 @@ public class OwnerRuntimeHints implements RuntimeHintsRegistrar {
 
 	@Override
 	public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
-		hints.serialization().registerType(Owner.class);
+		hints.reflection().registerType(Owner.class, typeHint -> typeHint.withJavaSerialization(true));
 	}
 
 }
